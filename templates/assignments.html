@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}Assignments | Antigravity Course Portal{% endblock %}
+
+{% block breadcrumbs %}
+<li>Assignments</li>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="section-header">
+    <h2 class="section-title"><i class="fas fa-tasks"></i> Assignments Portal</h2>
+    {% if session.get('role') == 'admin' %}
+        <button class="btn btn-primary" onclick="toggleAssignmentModal(true)"><i class="fas fa-plus"></i> Create Assignment</button>
+    {% endif %}
+</div>
+
+<!-- Navigation Tabs for Admin -->
+{% if session.get('role') == 'admin' %}
+    <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+        <button class="btn btn-primary" id="tab-assign-btn" onclick="switchTab('assignments-list')"><i class="fas fa-list-ol"></i> Assignment Tasks</button>
+        <button class="btn btn-secondary" id="tab-sub-btn" onclick="switchTab('submissions-list')"><i class="fas fa-file-invoice"></i> Student Submissions</button>
+    </div>
+{% endif %}
+
+<!-- Tab 1: Assignments List -->
+<div id="assignments-list-section">
+    <div class="grid-2">
+        {% if assignments %}
+            {% for item in assignments %}
+                <div class="card glass">
+                    <div class="card-header">
+                        <span class="card-tag">Due: {{ item.due_date }}</span>
+                        {% if session.get('role') == 'admin' %}
+                            <div style="display: flex; gap: 0.5rem;">
+                                <form action="{{ url_for('delete_assignment', assignment_id=item.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this assignment?');">
+                                    <button type="submit" style="background:none; border:none; color:var(--danger); cursor:pointer;" title="Delete Assignment">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <h3 class="card-title">{{ item.title }}</h3>
+                    <p class="card-body">{{ item.description }}</p>
+                    
+                    <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">
+                        <strong>Max Marks:</strong> {{ item.max_marks }}
+                    </div>
+
+                    <!-- PDF Template Download -->
+                    {% if item.pdf_path %}
+                        <div style="margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('download_assignment_file', filename=item.pdf_path) }}" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+                                <i class="fas fa-file-pdf" style="color: #ef4444;"></i> Download Assignment Instructions
+                            </a>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Student Submission Status & Box -->
+                    {% if session.get('role') == 'student' %}
+                        <div style="border-top: 1px solid var(--card-border); padding-top: 1rem; margin-top: 1rem;">
+                            <h4 style="margin-bottom: 0.75rem; color: var(--accent-primary);"><i class="fas fa-file-upload"></i> My Submission</h4>
+                            
+                            {% if item.sub_status %}
+                                {% if item.sub_status == 'graded' %}
+                                    <div class="alert alert-success" style="margin-bottom: 0.75rem;">
+                                        <i class="fas fa-check-double"></i>
+                                        <span>Graded: <strong>{{ item.sub_marks }} / {{ item.max_marks }}</strong></span>
+                                    </div>
+                                    <div class="glass" style="padding: 1rem; border-radius: var(--radius-sm); font-size: 0.9rem; margin-bottom: 1rem;">
+                                        <strong>Professor's Feedback:</strong><br>
+                                        {{ item.sub_feedback }}
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-warning" style="margin-bottom: 0.75rem;">
+                                        <i class="fas fa-clock"></i>
+                                        <span>Submitted on {{ item.sub_date }} - Awaiting grading</span>
+                                    </div>
+                                {% endif %}
+                                
+                                <p style="font-size: 0.85rem; margin-bottom: 1rem;">
+                                    <a href="{{ url_for('download_submission_file', filename=item.sub_file) }}" style="color: var(--accent-primary); text-decoration: underline;" target="_blank">
+                                        <i class="fas fa-external-link-alt"></i> View Submitted File
+                                    </a>
+                                </p>
+                            {% else %}
+                                <div class="alert alert-danger" style="margin-bottom: 1rem; padding: 0.5rem 1rem;">
+                                    <i class="fas fa-times-circle"></i>
+                                    <span>Not Submitted yet.</span>
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Re-submission or Submission form -->
+                            {% if item.sub_status != 'graded' %}
+                                <form action="{{ url_for('submit_assignment', assignment_id=item.id) }}" method="POST" enctype="multipart/form-data">
+                                    <div class="form-group" style="margin-bottom: 1rem;">
+                                        <label for="sub-file-{{ item.id }}" style="font-size: 0.8rem;">Upload PDF Submission</label>
+                                        <input type="file" id="sub-file-{{ item.id }}" name="submission_file" class="form-control" accept=".pdf" required style="padding: 0.5rem;">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+                                        <i class="fas fa-paper-plane"></i> Submit File
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="card glass text-center" style="grid-column: 1 / -1; padding: 3rem;">
+                <p class="card-body">No assignments released yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tab 2: Admin Submissions Review Table -->
+{% if session.get('role') == 'admin' %}
+<div id="submissions-list-section" style="display: none;">
+    <div class="card glass">
+        <h3 class="section-title"><i class="fas fa-file-invoice"></i> Student Submissions List</h3>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Assignment</th>
+                        <th>Submitted Date</th>
+                        <th>File</th>
+                        <th>Grade Status</th>
+                        <th>Score</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if submissions %}
+                        {% for sub in submissions %}
+                            <tr>
+                                <td><strong>{{ sub.student_name }}</strong><br><span style="font-size:0.8rem; color:var(--text-muted);">Roll: {{ sub.roll_number }}</span></td>
+                                <td>{{ sub.assignment_title }}</td>
+                                <td>{{ sub.submission_date }}</td>
+                                <td>
+                                    <a href="{{ url_for('download_submission_file', filename=sub.file_path) }}" class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" target="_blank">
+                                        <i class="fas fa-file-pdf"></i> Download
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if sub.status == 'graded' %}
+                                        <span class="card-tag" style="border-color:#10b981; color:#10b981;">Graded</span>
+                                    {% else %}
+                                        <span class="card-tag" style="border-color:#f59e0b; color:#f59e0b;">Submitted</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if sub.status == 'graded' %}
+                                        <strong>{{ sub.marks }}</strong> / 100
+                                    {% else %}
+                                        --
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-primary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" 
+                                            onclick="openGradeModal('{{ sub.id }}', '{{ sub.student_name }}', '{{ sub.assignment_title }}', '{{ sub.marks or 0 }}', '{{ sub.feedback or '' }}')">
+                                        <i class="fas fa-edit"></i> Grade
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--text-muted);">No assignment submissions found.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Creating Assignment (Admin Only) -->
+<div class="modal-overlay" id="assignment-modal" onclick="if(event.target == this) toggleAssignmentModal(false)">
+    <div class="modal-content glass">
+        <div class="modal-header">
+            <h3 class="modal-title">Create Course Assignment</h3>
+            <button class="btn-icon" onclick="toggleAssignmentModal(false)"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <form action="{{ url_for('create_assignment') }}" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="assign-title">Title</label>
+                <input type="text" id="assign-title" name="title" class="form-control" placeholder="Assignment Title" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="assign-desc">Description</label>
+                <textarea id="assign-desc" name="description" class="form-control" placeholder="Define assignment tasks and questions..." required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="assign-due">Due Date</label>
+                <input type="date" id="assign-due" name="due_date" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="assign-marks">Max Marks</label>
+                <input type="number" id="assign-marks" name="max_marks" class="form-control" value="100" min="1" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="assign-pdf">Assignment PDF Instructions (optional)</label>
+                <input type="file" id="assign-pdf" name="pdf_file" class="form-control" accept=".pdf">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;"><i class="fas fa-plus"></i> Release Assignment</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal for Grading Submissions (Admin Only) -->
+<div class="modal-overlay" id="grade-modal" onclick="if(event.target == this) toggleGradeModal(false)">
+    <div class="modal-content glass">
+        <div class="modal-header">
+            <h3 class="modal-title">Grade Submission</h3>
+            <button class="btn-icon" onclick="toggleGradeModal(false)"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <form action="{{ url_for('grade_submission') }}" method="POST">
+            <input type="hidden" id="grade-submission-id" name="submission_id">
+            
+            <div class="form-group">
+                <label>Student</label>
+                <input type="text" id="grade-student-name" class="form-control" readonly style="background: rgba(255,255,255,0.05);">
+            </div>
+            
+            <div class="form-group">
+                <label>Assignment</label>
+                <input type="text" id="grade-assignment-title" class="form-control" readonly style="background: rgba(255,255,255,0.05);">
+            </div>
+            
+            <div class="form-group">
+                <label for="grade-marks">Marks Awarded</label>
+                <input type="number" id="grade-marks" name="marks" class="form-control" min="0" max="100" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="grade-feedback">Feedback</label>
+                <textarea id="grade-feedback" name="feedback" class="form-control" placeholder="Provide grading remarks..." required></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;"><i class="fas fa-check-double"></i> Save Grade</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    /**
+     * Switch Tabs between Assignments and Submissions (Admin Only)
+     */
+    function switchTab(tabId) {
+        const assignSec = document.getElementById('assignments-list-section');
+        const subSec = document.getElementById('submissions-list-section');
+        const tabAssignBtn = document.getElementById('tab-assign-btn');
+        const tabSubBtn = document.getElementById('tab-sub-btn');
+        
+        if (tabId === 'assignments-list') {
+            assignSec.style.display = 'block';
+            subSec.style.display = 'none';
+            tabAssignBtn.className = 'btn btn-primary';
+            tabSubBtn.className = 'btn btn-secondary';
+        } else {
+            assignSec.style.display = 'none';
+            subSec.style.display = 'block';
+            tabAssignBtn.className = 'btn btn-secondary';
+            tabSubBtn.className = 'btn btn-primary';
+        }
+    }
+
+    /**
+     * Toggles the create assignment modal
+     */
+    function toggleAssignmentModal(show) {
+        const modal = document.getElementById('assignment-modal');
+        if (!modal) return;
+        if (show) {
+            modal.classList.add('active');
+        } else {
+            modal.classList.remove('active');
+        }
+    }
+
+    /**
+     * Toggles the grade submission modal
+     */
+    function toggleGradeModal(show) {
+        const modal = document.getElementById('grade-modal');
+        if (!modal) return;
+        if (show) {
+            modal.classList.add('active');
+        } else {
+            modal.classList.remove('active');
+        }
+    }
+
+    /**
+     * Populate and open the grading modal
+     */
+    function openGradeModal(id, studentName, assignmentTitle, marks, feedback) {
+        document.getElementById('grade-submission-id').value = id;
+        document.getElementById('grade-student-name').value = studentName;
+        document.getElementById('grade-assignment-title').value = assignmentTitle;
+        document.getElementById('grade-marks').value = marks;
+        document.getElementById('grade-feedback').value = feedback;
+        
+        toggleGradeModal(true);
+    }
+</script>
+{% endblock %}

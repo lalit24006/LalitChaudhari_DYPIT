@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Antigravity Course Portal{% endblock %}
+
+{% block breadcrumbs %}
+<li>Dashboard</li>
+{% endblock %}
+
+{% block content %}
+
+<!-- ==================== ADMINISTRATOR DASHBOARD ==================== -->
+{% if session.get('role') == 'admin' %}
+<section>
+    <div class="section-header">
+        <h2 class="section-title"><i class="fas fa-chart-line"></i> Administrator Analytics</h2>
+        <div>
+            <a href="{{ url_for('backup_db') }}" class="btn btn-secondary"><i class="fas fa-database"></i> Backup Database</a>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="card glass stat-card">
+            <div class="stat-num">{{ stats.total_students }}</div>
+            <div class="stat-label">Total Students</div>
+        </div>
+        <div class="card glass stat-card">
+            <div class="stat-num">{{ stats.total_assignments }}</div>
+            <div class="stat-label">Assignments Released</div>
+        </div>
+        <div class="card glass stat-card">
+            <div class="stat-num">{{ stats.total_notes }}</div>
+            <div class="stat-label">Course Notes Modules</div>
+        </div>
+        <div class="card glass stat-card">
+            <div class="stat-num">{{ stats.pending_grades }}</div>
+            <div class="stat-label">Ungraded Submissions</div>
+        </div>
+    </div>
+
+    <!-- Charts Visualization Grid -->
+    <div class="charts-container">
+        <!-- Average Attendance Rate -->
+        <div class="card glass chart-card">
+            <h3 class="card-title" style="margin-bottom:1rem;"><i class="fas fa-user-check" style="color:var(--accent-primary);"></i> Average Class Attendance</h3>
+            <div class="chart-wrapper">
+                <canvas id="adminAttendanceChart" data-present="{{ stats.avg_attendance }}" data-absent="{{ 100 - stats.avg_attendance }}"></canvas>
+            </div>
+        </div>
+        
+        <!-- Score Distribution -->
+        <div class="card glass chart-card">
+            <h3 class="card-title" style="margin-bottom:1rem;"><i class="fas fa-trophy" style="color:var(--accent-primary);"></i> Grade Ranges Distribution</h3>
+            <div class="chart-wrapper">
+                <canvas id="adminGradesChart" 
+                        data-ranges='["90-100 (A)", "80-89 (B)", "70-79 (C)", "60-69 (D)", "<60 (F)"]' 
+                        data-counts='{{ stats.grade_distribution | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- Recent Submissions Log -->
+        <div class="card glass">
+            <h3 class="section-title" style="font-size:1.25rem;"><i class="fas fa-history"></i> Recent Submissions</h3>
+            <div class="table-responsive" style="margin: 0.5rem 0 0 0;">
+                <table class="custom-table" style="font-size:0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Assignment</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if recent_submissions %}
+                            {% for sub in recent_submissions %}
+                                <tr>
+                                    <td>{{ sub.student_name }}</td>
+                                    <td>{{ sub.assignment_title }}</td>
+                                    <td>{{ sub.submission_date }}</td>
+                                    <td>
+                                        <span class="card-tag" style="font-size:0.7rem; padding:0.15rem 0.3rem; border-color: {% if sub.status == 'graded' %}#10b981; color:#10b981;{% else %}#f59e0b; color:#f59e0b;{% endif %}">
+                                            {{ sub.status|capitalize }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" style="color:var(--text-muted); text-align:center;">No submissions recently.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top:1rem; text-align:right;">
+                <a href="{{ url_for('assignments') }}" style="color:var(--accent-primary); font-size:0.85rem;"><i class="fas fa-chevron-circle-right"></i> Manage all Submissions</a>
+            </div>
+        </div>
+
+        <!-- Activity Audit Logs -->
+        <div class="card glass">
+            <h3 class="section-title" style="font-size:1.25rem;"><i class="fas fa-shield-alt"></i> Activity Log (Audit Trail)</h3>
+            <div style="max-height: 250px; overflow-y: auto; margin-top:1rem; font-size:0.85rem; display:flex; flex-direction:column; gap:0.75rem; padding-right:0.5rem;">
+                {% if logs %}
+                    {% for log in logs %}
+                        <div style="border-bottom: 1px solid var(--card-border); padding-bottom:0.5rem;">
+                            <div style="color:var(--text-muted); font-size:0.75rem;">{{ log.timestamp }}</div>
+                            <div style="color:var(--text-primary);">{{ log.action }}</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color:var(--text-muted);">No activity logs available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- ==================== STUDENT DASHBOARD ==================== -->
+{% if session.get('role') == 'student' %}
+<section>
+    <div class="section-header">
+        <h2 class="section-title"><i class="fas fa-graduation-cap"></i> Student Portal</h2>
+    </div>
+
+    <!-- Student Stats -->
+    <div class="stats-grid">
+        <div class="card glass stat-card">
+            <div class="stat-num">{{ student.attendance_percentage }}%</div>
+            <div class="stat-label">My Attendance</div>
+        </div>
+        <div class="card glass stat-card">
+            <div class="stat-num">{{ stats.submitted_count }} / {{ stats.total_assignments }}</div>
+            <div class="stat-label">Assignments Completed</div>
+        </div>
+        <div class="card glass stat-card">
+            <div class="stat-num">
+                {% if stats.avg_grade %}
+                    {{ "%.1f"|format(stats.avg_grade) }}
+                {% else %}
+                    --
+                {% endif %}
+            </div>
+            <div class="stat-label">My Average Grade %</div>
+        </div>
+    </div>
+
+    <!-- Student Graphs -->
+    <div class="charts-container">
+        <!-- Personal Attendance -->
+        <div class="card glass chart-card">
+            <h3 class="card-title" style="margin-bottom:1rem;"><i class="fas fa-calendar-check" style="color:var(--accent-primary);"></i> Attendance Analysis</h3>
+            <div class="chart-wrapper">
+                <canvas id="studentAttendanceChart" data-attendance="{{ student.attendance_percentage }}"></canvas>
+            </div>
+        </div>
+        
+        <!-- Score Performance Line Graph -->
+        <div class="card glass chart-card">
+            <h3 class="card-title" style="margin-bottom:1rem;"><i class="fas fa-chart-line" style="color:var(--accent-primary);"></i> Grades Progress & Class Average</h3>
+            <div class="chart-wrapper">
+                <canvas id="studentPerformanceChart" 
+                        data-labels='{{ stats.perf_labels | tojson }}'
+                        data-marks='{{ stats.perf_scores | tojson }}'
+                        data-averages='{{ stats.perf_averages | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- Deadlines / Assigned Work -->
+        <div class="card glass">
+            <h3 class="section-title" style="font-size:1.25rem;"><i class="fas fa-calendar-alt"></i> Upcoming Deadlines</h3>
+            <div style="display:flex; flex-direction:column; gap:1rem; margin-top:1rem;">
+                {% if deadlines %}
+                    {% for item in deadlines %}
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--card-border); padding-bottom:0.75rem;">
+                            <div>
+                                <strong style="font-size:0.9rem;">{{ item.title }}</strong>
+                                <div style="font-size:0.75rem; color:var(--text-muted);"><i class="fas fa-clock"></i> Due: {{ item.due_date }}</div>
+                            </div>
+                            <div>
+                                {% if item.sub_status %}
+                                    <span class="card-tag" style="border-color:#10b981; color:#10b981; font-size:0.75rem; padding:0.2rem 0.4rem;">Submitted</span>
+                                {% else %}
+                                    <span class="card-tag" style="border-color:#ef4444; color:#ef4444; font-size:0.75rem; padding:0.2rem 0.4rem;">Pending</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color:var(--text-muted); font-size:0.9rem;">No upcoming assignments.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Student Profile Editor -->
+        <div class="card glass">
+            <h3 class="section-title" style="font-size:1.25rem;"><i class="fas fa-user-edit"></i> Edit Personal Profile</h3>
+            <form action="{{ url_for('update_profile') }}" method="POST" style="margin-top:1rem;">
+                <div class="grid-2" style="gap:1rem;">
+                    <div class="form-group">
+                        <label>Roll Number</label>
+                        <input type="text" class="form-control" value="{{ student.roll_number }}" readonly style="background:rgba(255,255,255,0.05);">
+                    </div>
+                    <div class="form-group">
+                        <label>Enrollment Number</label>
+                        <input type="text" class="form-control" value="{{ student.enrollment_number }}" readonly style="background:rgba(255,255,255,0.05);">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="prof-email">Email Address</label>
+                    <input type="email" id="prof-email" name="email" class="form-control" value="{{ student.email }}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="prof-phone">Phone Number</label>
+                    <input type="text" id="prof-phone" name="phone" class="form-control" value="{{ student.phone }}" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fas fa-save"></i> Save Profile Details</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

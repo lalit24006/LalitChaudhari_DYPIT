@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Login | Antigravity Course Portal{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding: 2rem 1rem 1rem 1rem;">
+    <div class="hero-glow"></div>
+</div>
+
+<div style="display: flex; justify-content: center; align-items: center; margin-bottom: 5rem;">
+    <div class="card glass" style="max-width: 450px; width: 100%; padding: 2.5rem;">
+        
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <i class="fas fa-key" style="font-size: 2.5rem; color: var(--accent-primary); text-shadow: var(--logo-shadow); margin-bottom: 1rem;"></i>
+            <h2 class="accent-title" style="font-size: 1.5rem;">Secure Portal Login</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Enter your credentials to access your course files</p>
+        </div>
+        
+        <!-- Login Form -->
+        <form action="{{ url_for('login') }}" method="POST">
+            <div class="form-group">
+                <label for="login-username">Username</label>
+                <div style="position: relative;">
+                    <i class="fas fa-user" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;"></i>
+                    <input type="text" id="login-username" name="username" class="form-control" placeholder="admin or student roll number" required style="padding-left: 2.5rem;">
+                </div>
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label for="login-password">Password</label>
+                <div style="position: relative;">
+                    <i class="fas fa-lock" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;"></i>
+                    <input type="password" id="login-password" name="password" class="form-control" placeholder="••••••••" required style="padding-left: 2.5rem;">
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;"><i class="fas fa-sign-in-alt"></i> Access Portal</button>
+        </form>
+
+        <!-- Seeding Demo Account details -->
+        <div style="margin-top: 2rem; border-top: 1px solid var(--card-border); padding-top: 1.5rem; font-size: 0.8rem;">
+            <h4 style="color: var(--accent-secondary); margin-bottom: 0.5rem;"><i class="fas fa-info-circle"></i> Seeded Demo Credentials:</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.4rem; color: var(--text-secondary);">
+                <div><strong>Administrator:</strong> Username: <code>admin</code> / Password: <code>admin123</code></div>
+                <div><strong>Student:</strong> Username: <code>alice</code> / Password: <code>student123</code></div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Antigravity Course Portal{% endblock %}</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Chart.js for Dashboards -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Header & Navigation -->
+    <header>
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="logo">
+                <i class="fas fa-atom"></i>
+                <span class="accent-title">ANTIGRAVITY</span>
+            </a>
+            
+            <ul class="nav-menu">
+                <li class="nav-item {% if active_page == 'index' %}active{% endif %}">
+                    <a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Home</a>
+                </li>
+                <li class="nav-item {% if active_page == 'professor' %}active{% endif %}">
+                    <a href="{{ url_for('professor') }}"><i class="fas fa-user-tie"></i> Professor</a>
+                </li>
+                <li class="nav-item {% if active_page == 'notes' %}active{% endif %}">
+                    <a href="{{ url_for('notes') }}"><i class="fas fa-book-open"></i> Notes</a>
+                </li>
+                <li class="nav-item {% if active_page == 'assignments' %}active{% endif %}">
+                    <a href="{{ url_for('assignments') }}"><i class="fas fa-tasks"></i> Assignments</a>
+                </li>
+                
+                {% if session.get('role') %}
+                    <li class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                        <a href="{{ url_for('dashboard') }}"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                    </li>
+                    {% if session.get('role') == 'admin' %}
+                        <li class="nav-item {% if active_page == 'students' %}active{% endif %}">
+                            <a href="{{ url_for('students') }}"><i class="fas fa-users-cog"></i> Students</a>
+                        </li>
+                    {% endif %}
+                {% endif %}
+                
+                <li class="nav-item {% if active_page == 'contact' %}active{% endif %}">
+                    <a href="{{ url_for('contact') }}"><i class="fas fa-envelope"></i> Contact</a>
+                </li>
+            </ul>
+            
+            <div class="nav-controls">
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle" class="btn-icon" aria-label="Toggle Theme">
+                    <i class="fas fa-sun"></i>
+                </button>
+                
+                <!-- Authentication Status -->
+                {% if session.get('user_id') %}
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary);" class="accent-title">
+                            <i class="fas fa-user"></i> {{ session.get('username') }} ({{ session.get('role')|capitalize }})
+                        </span>
+                        <a href="{{ url_for('logout') }}" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary" style="padding: 0.4rem 1rem; font-size: 0.85rem;">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a>
+                {% endif %}
+                
+                <!-- Mobile Navigation Burger -->
+                <div class="burger">
+                    <div class="line1"></div>
+                    <div class="line2"></div>
+                    <div class="line3"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content wrapper -->
+    <main>
+        <!-- Breadcrumbs Navigation -->
+        {% if active_page != 'index' %}
+            <ul class="breadcrumbs">
+                <li><a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Home</a></li>
+                {% block breadcrumbs %}{% endblock %}
+            </ul>
+        {% endif %}
+
+        <!-- Flash messages notifier -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'error' else category }} glass">
+                            {% if category == 'success' %}
+                                <i class="fas fa-check-circle"></i>
+                            {% elif category == 'error' or category == 'danger' %}
+                                <i class="fas fa-exclamation-circle"></i>
+                            {% else %}
+                                <i class="fas fa-info-circle"></i>
+                            {% endif %}
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Main Block Content -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3 class="footer-title">Antigravity Course Portal</h3>
+                <p style="font-size: 0.9rem; color: var(--text-secondary);">
+                    Explore metric engineering, negative mass propulsion, and gravitational manipulation.
+                </p>
+            </div>
+            
+            <div class="footer-section">
+                <h3 class="footer-title">Quick Links</h3>
+                <ul class="footer-links">
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+                    <li><a href="{{ url_for('professor') }}">Professor Profile</a></li>
+                    <li><a href="{{ url_for('notes') }}">Lecture Notes</a></li>
+                    <li><a href="{{ url_for('assignments') }}">Assignments Portal</a></li>
+                    <li><a href="{{ url_for('contact') }}">Contact Page</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-section">
+                <h3 class="footer-title">Contact & Location</h3>
+                <p style="font-size: 0.9rem; color: var(--text-secondary);">
+                    <i class="fas fa-building"></i> Room 402, Science Block B<br>
+                    <i class="fas fa-envelope"></i> adrian.vance@physics.edu<br>
+                    <i class="fas fa-phone"></i> +1 (555) 019-2830
+                </p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Department of Theoretical Physics. All rights reserved. Powered by Antigravity Engines.
+        </div>
+    </footer>
+
+    <!-- Global Javascript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Student Database | Antigravity Course Portal{% endblock %}
+
+{% block breadcrumbs %}
+<li>Student Database</li>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="section-header">
+    <h2 class="section-title"><i class="fas fa-users-cog"></i> Student Database System</h2>
+    <div>
+        <a href="{{ url_for('export_students_csv') }}" class="btn btn-secondary"><i class="fas fa-file-csv"></i> Export CSV</a>
+        <button class="btn btn-primary" onclick="toggleStudentModal('add', true)"><i class="fas fa-user-plus"></i> Add Student</button>
+    </div>
+</div>
+
+<!-- Search & Filtering Panel -->
+<div class="search-filter-bar glass" style="padding: 1.5rem; border-radius: var(--radius-md); margin-bottom: 2rem;">
+    <div class="search-box">
+        <i class="fas fa-search"></i>
+        <!-- Real-time filtering via JavaScript -->
+        <input type="text" id="student-search" class="form-control" placeholder="Search students by name, roll, email..." onkeyup="filterStudents()">
+    </div>
+    
+    <div style="display: flex; gap: 1rem;">
+        <div class="filter-box">
+            <select id="dept-filter" class="form-control" onchange="filterStudents()">
+                <option value="all">All Departments</option>
+                <option value="Theoretical Physics">Theoretical Physics</option>
+                <option value="Applied Physics">Applied Physics</option>
+                <option value="Aerospace Engineering">Aerospace Engineering</option>
+            </select>
+        </div>
+        
+        <div class="filter-box">
+            <select id="semester-filter" class="form-control" onchange="filterStudents()">
+                <option value="all">All Semesters</option>
+                <option value="4">Semester 4</option>
+                <option value="5">Semester 5</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Students Listing Table -->
+<div class="card glass">
+    <div class="table-responsive">
+        <table class="custom-table" id="students-table">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Name</th>
+                    <th>Roll Number</th>
+                    <th>Enrollment No</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Department</th>
+                    <th>Semester</th>
+                    <th>Attendance %</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if students %}
+                    {% for student in students %}
+                        <tr class="student-row" 
+                            data-name="{{ student.name|lower }}" 
+                            data-roll="{{ student.roll_number|lower }}" 
+                            data-email="{{ student.email|lower }}"
+                            data-dept="{{ student.department }}"
+                            data-sem="{{ student.semester }}">
+                            <td>
+                                <img src="https://via.placeholder.com/40?text={{ student.name[0] }}" 
+                                     alt="{{ student.name }}" 
+                                     style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1px solid var(--card-border);">
+                            </td>
+                            <td><strong>{{ student.name }}</strong></td>
+                            <td><code>{{ student.roll_number }}</code></td>
+                            <td><code>{{ student.enrollment_number }}</code></td>
+                            <td>{{ student.email }}</td>
+                            <td>{{ student.phone }}</td>
+                            <td>{{ student.department }}</td>
+                            <td>Semester {{ student.semester }}</td>
+                            <td>
+                                <span style="font-weight: 600; color: {% if student.attendance_percentage >= 85 %}#10b981{% elif student.attendance_percentage >= 75 %}#f59e0b{% else %}#ef4444{% endif %};">
+                                    {{ student.attendance_percentage }}%
+                                </span>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <button class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;" 
+                                            onclick="openEditModal('{{ student.id }}', '{{ student.name }}', '{{ student.roll_number }}', '{{ student.enrollment_number }}', '{{ student.email }}', '{{ student.phone }}', '{{ student.department }}', '{{ student.semester }}', '{{ student.attendance_percentage }}')">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    <form action="{{ url_for('delete_student', student_id=student.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete student {{ student.name }} and their user account?');">
+                                        <button type="submit" class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; border-color: var(--danger); color: var(--danger);">
+                                            <i class="fas fa-trash-alt"></i> Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="10" style="text-align: center; color: var(--text-muted);">No student records found.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal for Adding Student -->
+<div class="modal-overlay" id="add-student-modal" onclick="if(event.target == this) toggleStudentModal('add', false)">
+    <div class="modal-content glass">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-user-plus"></i> Add New Student</h3>
+            <button class="btn-icon" onclick="toggleStudentModal('add', false)"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <form action="{{ url_for('add_student') }}" method="POST">
+            <div class="form-group">
+                <label for="add-username">Login Username</label>
+                <input type="text" id="add-username" name="username" class="form-control" placeholder="e.g. alicesmith" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="add-password">Login Password</label>
+                <input type="password" id="add-password" name="password" class="form-control" placeholder="Password (minimum 6 chars)" required>
+            </div>
+            
+            <hr style="border-color: var(--card-border); margin: 1rem 0;">
+            
+            <div class="form-group">
+                <label for="add-name">Full Name</label>
+                <input type="text" id="add-name" name="name" class="form-control" placeholder="Alice Smith" required>
+            </div>
+            
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="add-roll">Roll Number</label>
+                    <input type="text" id="add-roll" name="roll_number" class="form-control" placeholder="AG-2026-xxx" required>
+                </div>
+                <div class="form-group">
+                    <label for="add-enroll">Enrollment Number</label>
+                    <input type="text" id="add-enroll" name="enrollment_number" class="form-control" placeholder="EN-xxxxx" required>
+                </div>
+            </div>
+            
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="add-email">Email Address</label>
+                    <input type="email" id="add-email" name="email" class="form-control" placeholder="alice@student.edu" required>
+                </div>
+                <div class="form-group">
+                    <label for="add-phone">Phone Number</label>
+                    <input type="text" id="add-phone" name="phone" class="form-control" placeholder="+1 (555) 019-2831" required>
+                </div>
+            </div>
+            
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="add-dept">Department</label>
+                    <select id="add-dept" name="department" class="form-control" required>
+                        <option value="Theoretical Physics">Theoretical Physics</option>
+                        <option value="Applied Physics">Applied Physics</option>
+                        <option value="Aerospace Engineering">Aerospace Engineering</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="add-sem">Semester</label>
+                    <input type="number" id="add-sem" name="semester" class="form-control" value="4" min="1" max="10" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="add-attendance">Initial Attendance %</label>
+                <input type="number" id="add-attendance" name="attendance_percentage" class="form-control" value="100.0" min="0" max="100" step="0.1" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;"><i class="fas fa-user-check"></i> Add Student Account</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal for Editing Student -->
+<div class="modal-overlay" id="edit-student-modal" onclick="if(event.target == this) toggleStudentModal('edit', false)">
+    <div class="modal-content glass">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-user-edit"></i> Edit Student Record</h3>
+            <button class="btn-icon" onclick="toggleStudentModal('edit', false)"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <form action="{{ url_for('edit_student') }}" method="POST">
+            <input type="hidden" id="edit-student-id" name="student_id">
+            
+            <div class="form-group">
+                <label for="edit-name">Full Name</label>
+                <input type="text" id="edit-name" name="name" class="form-control" required>
+            </div>
+            
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="edit-roll">Roll Number</label>
+                    <input type="text" id="edit-roll" name="roll_number" class="form-control" readonly style="background: rgba(255,255,255,0.05);">
+                </div>
+                <div class="form-group">
+                    <label for="edit-enroll">Enrollment Number</label>
+                    <input type="text" id="edit-enroll" name="enrollment_number" class="form-control" readonly style="background: rgba(255,255,255,0.05);">
+                </div>
+            </div>
+            
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="edit-email">Email Address</label>
+                    <input type="email" id="edit-email" name="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-phone">Phone Number</label>
+                    <input type="text" id="edit-phone" name="phone" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="grid-2" style="gap: 1rem;">
+                <div class="form-group">
+                    <label for="edit-dept">Department</label>
+                    <select id="edit-dept" name="department" class="form-control" required>
+                        <option value="Theoretical Physics">Theoretical Physics</option>
+                        <option value="Applied Physics">Applied Physics</option>
+                        <option value="Aerospace Engineering">Aerospace Engineering</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-sem">Semester</label>
+                    <input type="number" id="edit-sem" name="semester" class="form-control" min="1" max="10" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-attendance">Attendance %</label>
+                <input type="number" id="edit-attendance" name="attendance_percentage" class="form-control" min="0" max="100" step="0.1" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;"><i class="fas fa-save"></i> Save Changes</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    /**
+     * Toggles add/edit student modals
+     */
+    function toggleStudentModal(type, show) {
+        const modal = document.getElementById(`${type}-student-modal`);
+        if (!modal) return;
+        if (show) {
+            modal.classList.add('active');
+        } else {
+            modal.classList.remove('active');
+        }
+    }
+
+    /**
+     * Populate and open Edit modal
+     */
+    function openEditModal(id, name, roll, enroll, email, phone, dept, sem, attendance) {
+        document.getElementById('edit-student-id').value = id;
+        document.getElementById('edit-name').value = name;
+        document.getElementById('edit-roll').value = roll;
+        document.getElementById('edit-enroll').value = enroll;
+        document.getElementById('edit-email').value = email;
+        document.getElementById('edit-phone').value = phone;
+        document.getElementById('edit-dept').value = dept;
+        document.getElementById('edit-sem').value = sem;
+        document.getElementById('edit-attendance').value = attendance;
+        
+        toggleStudentModal('edit', true);
+    }
+
+    /**
+     * Filter students list dynamically on front-end
+     */
+    function filterStudents() {
+        const query = document.getElementById('student-search').value.toLowerCase();
+        const dept = document.getElementById('dept-filter').value;
+        const sem = document.getElementById('semester-filter').value;
+        const rows = document.querySelectorAll('.student-row');
+        
+        rows.forEach(row => {
+            const name = row.getAttribute('data-name');
+            const roll = row.getAttribute('data-roll');
+            const email = row.getAttribute('data-email');
+            const rowDept = row.getAttribute('data-dept');
+            const rowSem = row.getAttribute('data-sem');
+            
+            const matchesQuery = name.includes(query) || roll.includes(query) || email.includes(query);
+            const matchesDept = dept === 'all' || rowDept === dept;
+            const matchesSem = sem === 'all' || rowSem === sem;
+            
+            if (matchesQuery && matchesDept && matchesSem) {
+                row.style.display = 'table-row';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

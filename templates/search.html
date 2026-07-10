@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results | Antigravity Course Portal{% endblock %}
+
+{% block breadcrumbs %}
+<li>Search</li>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2 class="section-title"><i class="fas fa-search"></i> Site-Wide Search Results</h2>
+</div>
+
+<div class="card glass" style="margin-bottom: 2rem; padding: 1.5rem;">
+    <p class="card-body">
+        Search query: <strong>"{{ query }}"</strong> — Found <strong>{{ results|length }}</strong> matching items.
+    </p>
+</div>
+
+{% if results %}
+    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+        {% for item in results %}
+            <div class="card glass" style="padding:1.5rem;">
+                <div class="card-header" style="margin-bottom:0.5rem;">
+                    <span class="card-tag" style="border-color: var(--accent-secondary); color: var(--accent-secondary);">
+                        {{ item.type|upper }}
+                    </span>
+                    {% if item.type == 'notes' %}
+                        <span class="card-tag">Module {{ item.module_number }}</span>
+                    {% endif %}
+                </div>
+                
+                <h3 class="card-title">
+                    {% if item.type == 'notes' %}
+                        <a href="{{ url_for('notes') }}" style="color:var(--accent-primary);">{{ item.title }}</a>
+                    {% elif item.type == 'assignment' %}
+                        <a href="{{ url_for('assignments') }}" style="color:var(--accent-primary);">{{ item.title }}</a>
+                    {% else %}
+                        <a href="{{ url_for('index') }}#announcements" style="color:var(--accent-primary);">{{ item.title }}</a>
+                    {% endif %}
+                </h3>
+                
+                <p class="card-body" style="margin-top:0.5rem;">
+                    {{ item.snippet }}
+                </p>
+                
+                <div class="card-footer" style="padding-top:0.75rem; font-size:0.8rem; color:var(--text-muted);">
+                    {% if item.type == 'notes' %}
+                        <span><i class="fas fa-arrow-circle-right"></i> Click to download module slides or view video</span>
+                    {% elif item.type == 'assignment' %}
+                        <span><i class="fas fa-calendar-alt"></i> Due: {{ item.meta }}</span>
+                    {% else %}
+                        <span><i class="fas fa-clock"></i> Posted: {{ item.meta }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card glass text-center" style="padding:4rem;">
+        <i class="fas fa-search-minus" style="font-size:3rem; color:var(--text-muted); margin-bottom:1rem;"></i>
+        <h3 class="card-title">No matches found</h3>
+        <p class="card-body" style="margin-top:0.5rem;">
+            Try checking spelling or utilizing different keywords relating to Casimir physics, spacetime metric, assignments, or slides.
+        </p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary" style="margin-top:1.5rem;"><i class="fas fa-home"></i> Back Home</a>
+    </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Professor | Antigravity Course Portal{% endblock %}
+
+{% block breadcrumbs %}
+<li>Professor</li>
+{% endblock %}
+
+{% block content %}
+<section>
+    <div class="section-header">
+        <h2 class="section-title"><i class="fas fa-user-tie"></i> Faculty Profile</h2>
+    </div>
+    
+    <div class="card glass profile-section">
+        <!-- Professor Image -->
+        <img src="{{ url_for('static', filename='uploads/' + prof.image_url) }}" alt="{{ prof.name }}" class="profile-photo" onerror="this.src='https://via.placeholder.com/220x220?text=Dr.+Adrian+Vance';">
+        
+        <div class="profile-details">
+            <h1 class="accent-title" style="color: var(--accent-primary);">{{ prof.name }}</h1>
+            <h3 style="font-weight: 500; margin-bottom: 0.5rem;">{{ prof.designation }}</h3>
+            <p style="font-size: 0.95rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">{{ prof.department }}</p>
+            
+            <hr style="border-color: var(--card-border); margin: 0.5rem 0;">
+            
+            <div class="meta-grid">
+                <div class="meta-label"><i class="fas fa-envelope"></i> Email:</div>
+                <div class="meta-value"><a href="mailto:{{ prof.email }}" style="color: var(--accent-primary);">{{ prof.email }}</a></div>
+                
+                <div class="meta-label"><i class="fas fa-clock"></i> Office Hours:</div>
+                <div class="meta-value">{{ prof.office_hours }}</div>
+                
+                <div class="meta-label"><i class="fas fa-brain"></i> Research:</div>
+                <div class="meta-value">{{ prof.research_interests }}</div>
+            </div>
+            
+            <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                <a href="{{ prof.google_scholar }}" target="_blank" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+                    <i class="fas fa-graduation-cap"></i> Google Scholar
+                </a>
+                <a href="{{ prof.orcid }}" target="_blank" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+                    <i class="fab fa-orcid"></i> ORCID Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="grid-2">
+    <!-- Biography -->
+    <section>
+        <div class="card glass">
+            <h3 class="section-title"><i class="fas fa-address-card"></i> Biography</h3>
+            <p class="card-body" style="margin-top: 1rem; white-space: pre-wrap; line-height: 1.8;">
+                {{ prof.bio }}
+            </p>
+        </div>
+    </section>
+
+    <!-- Selected Publications -->
+    <section>
+        <div class="card glass">
+            <h3 class="section-title"><i class="fas fa-scroll"></i> Selected Publications</h3>
+            <div class="card-body" style="margin-top: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+                <div style="border-left: 2px solid var(--accent-primary); padding-left: 1rem;">
+                    <strong>"Modulating Casimir Cavity Geometry for Dynamic Gravitational Field Deflection"</strong>
+                    <br><span style="font-size: 0.85rem; color: var(--text-muted);">Journal of Propulsion & Metric Space, 2024</span>
+                </div>
+                <div style="border-left: 2px solid var(--accent-primary); padding-left: 1rem;">
+                    <strong>"Quantum Vacuum Stress-Energy Optimization in High-Frequency Superconducting Cavities"</strong>
+                    <br><span style="font-size: 0.85rem; color: var(--text-muted);">Physical Review Letters G, 2022</span>
+                </div>
+                <div style="border-left: 2px solid var(--accent-primary); padding-left: 1rem;">
+                    <strong>"Spacetime Metric Perturbation through Coherent Electromagnetic Resonance"</strong>
+                    <br><span style="font-size: 0.85rem; color: var(--text-muted);">Proceedings of the Gravitational Propulsion Symposium, 2020</span>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

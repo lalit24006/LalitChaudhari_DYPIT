@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Antigravity Course Portal{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero">
+    <div class="hero-glow"></div>
+    <h1 class="accent-title">Antigravity Course Portal</h1>
+    <p>
+        Welcome to <strong>Physics 402: Advanced Spacetime Engineering & Antigravity Systems</strong>. 
+        This course investigates quantum vacuum oscillations, Casimir metrics, negative mass propulsion, 
+        and the theoretical and experimental foundations of gravity modification.
+    </p>
+    <div style="display: flex; gap: 1rem;">
+        <a href="#announcements" class="btn btn-primary"><i class="fas fa-bullhorn"></i> View Announcements</a>
+        <!-- Dynamic placeholder link to download syllabus -->
+        <a href="{{ url_for('static', filename='syllabus_physics402.pdf') }}" class="btn btn-secondary" download>
+            <i class="fas fa-file-pdf"></i> Download Syllabus
+        </a>
+    </div>
+</div>
+
+<!-- Grid containing Announcements and Admin Post Area -->
+<div class="grid-2" style="margin-bottom: 4rem;">
+    <!-- Announcements Feed -->
+    <section id="announcements">
+        <div class="section-header">
+            <h2 class="section-title"><i class="fas fa-bullhorn"></i> Latest Announcements</h2>
+        </div>
+        <div class="announcement-list">
+            {% if announcements %}
+                {% for announcement in announcements %}
+                    <div class="announcement-item glass">
+                        <div class="announcement-meta">
+                            <span><i class="fas fa-calendar-alt"></i> {{ announcement.created_at }}</span>
+                            <span><i class="fas fa-user-shield"></i> Dr. Vance</span>
+                        </div>
+                        <h3 class="card-title" style="margin-bottom: 0.5rem; color: var(--accent-primary);">{{ announcement.title }}</h3>
+                        <p class="card-body" style="white-space: pre-wrap;">{{ announcement.content }}</p>
+                        
+                        {% if session.get('role') == 'admin' %}
+                            <div style="margin-top: 1rem; text-align: right;">
+                                <form action="{{ url_for('delete_announcement', announcement_id=announcement.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this announcement?');">
+                                    <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-color: var(--danger); color: var(--danger);">
+                                        <i class="fas fa-trash-alt"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="card glass text-center">
+                    <p class="card-body">No announcements posted yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Right Side Sidebar: Admin Announcement Box or Course Quick Details -->
+    <aside>
+        {% if session.get('role') == 'admin' %}
+            <div class="card glass" style="margin-bottom: 2rem;">
+                <h2 class="section-title"><i class="fas fa-plus-circle"></i> Post Announcement</h2>
+                <form action="{{ url_for('post_announcement') }}" method="POST" style="margin-top: 1.5rem;">
+                    <div class="form-group">
+                        <label for="announcement-title">Title</label>
+                        <input type="text" id="announcement-title" name="title" class="form-control" placeholder="Announcement Title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="announcement-content">Content</label>
+                        <textarea id="announcement-content" name="content" class="form-control" placeholder="Write your announcement details here..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Publish</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Quick Course Schedule & Details -->
+        <div class="card glass">
+            <h3 class="card-title accent-title" style="border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; color: var(--accent-primary);">
+                <i class="fas fa-info-circle"></i> Course Overview
+            </h3>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
+                <div><strong>Lectures:</strong> Mondays & Wednesdays, 10:00 AM - 11:30 AM</div>
+                <div><strong>Location:</strong> Hall C, Physics Lab Center</div>
+                <div><strong>Lab Sessions:</strong> Fridays, 2:00 PM - 5:00 PM (Casimir Chamber Room 12)</div>
+                <div><strong>Prerequisites:</strong> General Relativity, Quantum Mechanics II</div>
+                <div><strong>Grading Criteria:</strong>
+                    <ul style="padding-left: 1.25rem; font-size: 0.9rem; margin-top: 0.25rem;">
+                        <li>Assignments: 30%</li>
+                        <li>Midterm Exam: 30%</li>
+                        <li>Term Project & Presentation: 35%</li>
+                        <li>Class Participation/Attendance: 5%</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- Course FAQ Section -->
+<section id="faq">
+    <div class="section-header">
+        <h2 class="section-title"><i class="fas fa-question-circle"></i> Frequently Asked Questions (FAQ)</h2>
+    </div>
+    <div class="grid-2">
+        <div class="card glass">
+            <h3 class="card-title"><i class="fas fa-chevron-right" style="color: var(--accent-primary);"></i> Is Antigravity physically possible?</h3>
+            <p class="card-body">
+                Standard general relativity prohibits gravity shielding, but metric engineering indicates that negative energy densities (like Casimir cavities) or speculative negative mass can produce space repulsions that mimic antigravity fields.
+            </p>
+        </div>
+        <div class="card glass">
+            <h3 class="card-title"><i class="fas fa-chevron-right" style="color: var(--accent-primary);"></i> What software tools will we use?</h3>
+            <p class="card-body">
+                We will construct numerical simulations of gravitational metrics using Wolfram Mathematica and spacetime simulators based on Python and Einstein's Field Equations solvers.
+            </p>
+        </div>
+        <div class="card glass">
+            <h3 class="card-title"><i class="fas fa-chevron-right" style="color: var(--accent-primary);"></i> How is attendance marked?</h3>
+            <p class="card-body">
+                Attendance is automatically logged using local RFID scanning as you enter Hall C. The system feeds logs to this database, maintaining real-time statistics on your student dashboard.
+            </p>
+        </div>
+        <div class="card glass">
+            <h3 class="card-title"><i class="fas fa-chevron-right" style="color: var(--accent-primary);"></i> Are deadlines strict for submissions?</h3>
+            <p class="card-body">
+                Yes, late assignments lose 10% per 24-hour delay. Submissions must be uploaded via the Assignments tab in PDF format.
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}
